@@ -3,7 +3,7 @@ title: UD5 - Desenvolupament Mòduls Models i vista
 layout: default
 parent: Sistemes de Gestió Empresarial
 nav_order: 8
-has_children: true
+has_children: false
 has_toc: true
 ---
 
@@ -14,22 +14,24 @@ has_toc: true
 - Coneixements avançats de programació.
 - Coneixements de Python.
 - Desplegament d’Odoo.
-       
+
 ## Objectius
-- Aprendre a preparar l’entorn per a desenvolupar mòduls en Odoo.
-- Fer els primers passos en desenvolupament de mòduls en Odoo.
+- Comprendre l'arquitectura MVC i el funcionament de l'ORM d'Odoo en la definició de models.
+- Implementar camps simples, relacionals (`Many2one`, `One2many`, `Many2many`), computats i restriccions (`@api.constrains` i `_sql_constraints`).
+- Dissenyar vistes XML (`tree`, `form`, `kanban`, `calendar`, `graph` i `search`) adaptades a Odoo 17.
+- Configurar els permisos d'accés mitjançant fitxers `ir.model.access.csv` i grups de seguretat.
 
 ## Continguts
 Teoria i activitats no avaluables, a compartir al fòrum.
-       
+
 ## Activitats
 És molt important llegir els apunts i dur a terme les tasques **<u>AVALUABLES</u>**.
-       
+
 ## Bibliografia
 Aquest document està basat en els apunts d’aquesta assignatura impartida pels professors:
 - García Barea, Sergi.
 
-# **2.INTRODUCCIÓ**
+# **2. INTRODUCCIÓ**
 
 Odoo és un ERP-CRM de codi obert que es distribueix sota dos tipus de desplegament:
 - On-premise en GNU/Linux o Windows amb dues versions (Community, gratuïta i Enterprise, de pagament).
@@ -56,22 +58,22 @@ Quan instal·lem Odoo, abans d'instal·lar cap mòdul, tenim accés al “backen
 
 Per a ampliar les funcionalitats o adaptar Odoo a les necessitats d'una empresa, no cal modificar el codi font d'Odoo. Tan sols necessitem crear un mòdul.
 
-![alt text](./imatges/image.png)
+![Arquitectura client-servidor i estructura modular d'Odoo](./imatges/image.png)
 
 Els mòduls d'Odoo poden modificar el comportament del programa, l'estructura de la base de dades i/o la interfície d'usuari. En principi, un mòdul es pot instal·lar i desinstal·lar i els canvis que implicava el mòdul es reverteixen completament.
 
 Odoo facilita el desenvolupament de mòduls perquè, a més d'un ERP, és un framework de programació. Odoo té el seu propi framework tipus RAD (Rapid Application Development). Això significa que amb poc esforç es poden aconseguir aplicacions amb altes prestacions i segures.
 
->❕Atenció: el poc esforç és relatiu. Per a desenvolupar correctament en Odoo són necessaris amplis coneixements de Python, XML, HTML, Javascript i altres tecnologies associades com QWeb, JQuery, XML-RPC, etc. La corba d'aprenentatge és alta i la documentació és escassa. A més, els errors són més difícils d'interpretar perquè no sabem tot el que està passant per davall. La frustració inicial es veurà compensada amb una major agilitat i menys errors.
+>❕Atenció: el poc esforç és relatiu. Per a desenvolupar correctament en Odoo són necessaris amplis coneixements de Python, XML, HTML, Javascript i altres tecnologies associades com QWeb, OWL (Odoo Web Library), XML-RPC, etc. La corba d'aprenentatge és alta i la documentació és escassa. A més, els errors són més difícils d'interpretar perquè no sabem tot el que està passant per davall. La frustració inicial es veurà compensada amb una major agilitat i menys errors.
 
 Aquest framework es basa en alguns dels principis generals dels RAD moderns:
 - La capa ORM (Object Relational Mapping) entre els objectes i la base de dades.
-  - La combinació Classe Python ↔ ORM ↔ Tabla PostgreSQL es coneix com a Model.
+  - La combinació Classe Python <-> ORM <-> Taula PostgreSQL es coneix com a Model.
   - El programador no efectua el disseny de la base de dades, només de les classes i les seues relacions.
   - Tampoc és necessari fer consultes SQL, quasi tot es pot fer amb els mètodes d'ORM d'Odoo.
-- L’arquitectura MVC (Modelo-Vista-Controlador). 
-  - El model es programa declarant classes de Python que hereten de “models.Model”. Aquesta herència provoca que actue l'ORM i és mapejen en la base de dades.
-  - Les vistes es defineixen normalment en arxius XML i són llestes, formularis, calendaris, gràfics, menús, etc. Aquest XML serà enviat al client web on el framework Javascript d'Odoo ho transforma en HTML.
+- L’arquitectura MVC (Model-Vista-Controlador).
+  - El model es programa declarant classes de Python que hereten de `models.Model`. Aquesta herència provoca que actue l'ORM i es mapejen en la base de dades.
+  - Les vistes es defineixen normalment en arxius XML i són llistes, formularis, calendaris, gràfics, menús, etc. Aquest XML serà enviat al client web on el framework Javascript d'Odoo ho transforma en HTML.
   - El controlador també es defineix en fitxers Python, normalment al costat del model. El controlador són els mètodes que proporcionen la lògica de negoci.
 - Odoo té una arquitectura de Tinença Múltiple. De manera que un únic servidor pot proporcionar servei a molts clients de bases de dades diferents.
 - Odoo proporciona un dissenyador d'informes.
@@ -90,8 +92,7 @@ Aquests models existeixen de base pel fet que estan en quasi totes les empreses 
 
 Però ni tan sols aquests tenen en la base de dades les mateixes columnes o relacions que en altres empreses. Moltes vegades necessitem saber el nom del model, del camp o de la taula en la base de dades. Per a això, Odoo proporciona en el seu “backend” el “mode desenvolupador” per a saber el model i camp posant el ratolí damunt d'un camp dels formularis.
 
-> 📖 Important: el nom de les classes de Python sempre ha de ser en minúscula i amb el punt per a separar per jerarquia. El nom d'un model, per tant, serà sempre: “modul.model”. Si el model té un nom compost, se separa per “_”.
-En la base de dades, el punt se substitueix per una barra baixa.
+> 📖 Important: el nom tècnic del model (`_name`) sempre ha de ser en minúscula i amb el punt per a separar per jerarquia: `modul.model`. Si el model té un nom compost, se separa per `_`. Per convenció, el nom de la classe Python s'escriu en `PascalCase` (p. ex. `ModulModel`), mentre que en la base de dades el punt de `_name` se substitueix per una barra baixa (`modul_model`).
 
 > 💬  Interessant: aconsellem dedicar uns minuts a conéixer la base de dades usant el “mode desenvolupador” i el client de terminal de PostgreSQL. Per a això, podem repassar les consultes SQL traient, per exemple, el nom dels clients que no han fet cap comanda.
     
@@ -126,9 +127,11 @@ Dins d'un mòdul podem trobar:
 
 Els mòduls es guarden en un directori indicat en l'opció “--addons-path” en llançar el servidor o en el fitxer de configuració “odoo.conf”. Els mòduls poden estar en més d'un directori i depenen de la mena d'instal·lació o la distribució o versió que s'instal·le.
 
-Per a crear un mòdul es pot fer manualment creat la carpeta, el manifest, els directoris i fitxers o utilitzant una eina de línia de comandos anomenada “odoo scaffold”.
+Per a crear un mòdul es pot fer manualment creant la carpeta, el manifest, els directoris i fitxers o utilitzant una eina de línia de comandos anomenada `odoo scaffold`:
 
-```odoo scaffold nombremodul /rutadononcolocarlo```
+```bash
+odoo scaffold nombremodul /rutadononcolocarlo
+```
 
 Una vegada executat aquest comando, tenim en la ruta indicada, l'estructura bàsica de directoris i fitxers amb una mica de codi d'exemple.
 
@@ -141,12 +144,12 @@ Els models són una abstracció pròpia de molts frameworks i relacionada amb l'
 Una classe heretada de “models.Model” es comporta de la següent manera:
 - Pot ser accedida com a model, com “recordset” (conjunt de registres) o com “singleton” (un unic registre). Si és accedida com a model, té mètodes de model per a crear “recordsets”, per exemple. Si és accedida com “recordset”, es pot accedir a les dades que guarda.
 - Pot tenir atributs interns de la classe, ja que continua sent Python. Però els atributs que es guarden en la base de dades s'han de definir com “fields”. Un “field” és una instància de la classe “fields.Field”, i té els seus propis atributs i funcions.
-  - Odoo analitzarà el model, cercarà els atributs tipus “field” i les seues propietats i mapeará automàticament tot això en l'ORM.
-- Els mètodes definits per als “recordset” reben un argument anomenat “self” que pot ser un “recordset” amb una col·lecció de registres. Per tant, han d'iterar en el self per a fer la seua funció en cadascun dels registres.
-- Un model representa a la taula sencera en la base de dades. Un “recordset” representa a una col·lecció de registres d'aqueixa taula i també al model. Un “singleton” és un “recordset” d'un sol element.
+- Odoo analitzarà el model, cercarà els atributs tipus `field` i les seues propietats i mapejarà automàticament tot això en l'ORM.
+- Els mètodes definits per als `recordset` reben un argument anomenat `self` que pot ser un `recordset` amb una col·lecció de registres. Per tant, han d'iterar en el `self` per a fer la seua funció en cadascun dels registres.
+- Un model representa la taula sencera en la base de dades. Un `recordset` representa una col·lecció de registres d'aqueixa taula i també al model. Un `singleton` és un `recordset` d'un sol element.
 - Els models tenen les seues pròpies funcions per a no haver d'accedir a la base de dades per a modificar o crear registres. A més, incorporen restriccions d'integritat.
 
-Aquest és l'exemple d'un model amb solament un “field”:
+Aquest és l'exemple d'un model amb solament un `field`:
 
 ```python
 class AModel(models.Model):
@@ -155,29 +158,29 @@ class AModel(models.Model):
     name = fields.Char(
         string="Name",                   # El nombre en el label (Opcional)
         compute="_compute_name_custom",  # En caso de ser computado, el nombre de la función
-        store=True,                      # En caso de ser computado, si se guarda o no 
-        select=True,                     # Forzar que esté indexado
+        store=True,                      # En caso de ser computado, si se guarda o no
+        index=True,                      # Forzar que esté indexado
         default='Nombre',                # Valor por defecto, puede ser una función
         readonly=True,                   # El usuario no puede escribir directamente
-        inverse="_write_name"            # En caso de ser computada y se modifique
+        inverse="_write_name",           # En caso de ser computado y modificable
         required=True,                   # Field obligatorio
         translate=True,                  # Si se puede traducir
         help='blabla',                   # Ayuda al usuario
         company_dependent=True,          # Transforma columna a ir.property
-        search='_search_function',       # En caso de ser computado, cómo buscar en él.
-        copy =True                       # Si se puede copiar con copy() 
+        search='_search_function',       # En caso de ser computado, cómo buscar en él
+        copy=True                        # Si se puede copiar con copy()
     )
 ```
 
 Sobre el codi anterior, vegem detalladament tot el que passa:
-- Es defineix una classe de Python que hereta de “models.Model”
-- Es defineixen dos atributs “_name” i “_description”. El “_name” és obligatori en els models i és el nom del model. Ací s'observa l'abstracció, ja no s'accedirà a la classe “Amodel”, sinó al model “a.model”.
-- Després està la definició d'un altre atribut tipus “field” que serà mapatge per l'ORM en la base de dades. Com es pot observar, crida al constructor de la classe “fields.Char” amb uns arguments. Tots els arguments són opcionals en el cas de “Char”. Hi ha constructors per a tots els tipus de dades.
+- Es defineix una classe de Python que hereta de `models.Model`.
+- Es defineixen dos atributs `_name` i `_description`. El `_name` és obligatori en els models i és el nom tècnic del model. Ací s'observa l'abstracció: ja no s'accedirà a la classe `AModel`, sinó al model `a.model`.
+- Després està la definició d'un altre atribut tipus `field` que serà mapejat per l'ORM en la base de dades. Com es pot observar, crida al constructor de la classe `fields.Char` amb uns arguments. Tots els arguments són opcionals en el cas de `Char`. Hi ha constructors per a tots els tipus de dades.
 
 > 💬 Interessant: és molt probable que a hores d'ara no entengues el perquè de la majoria del codi anterior. Els frameworks requereixen entendre moltes coses abans de poder començar. No obstant això, amb aqueix fragment de codi ja tenim solucionat l'emmagatzematge en la base de dades, la integritat de les dades i part de la interacció amb l'usuari.
 
-> 💬 Interessant: Odoo està pensat perquè siga fàcilment modificable per la web. Sense necessitat d'entrar al codi. Això és molt útil per a prototipar les vistes, per exemple.
-Una de les funcionalitats és la manera desenvolupador, que permet, entre moltes altres coses, explorar els models que té en aquest moment el servidor. 
+> 💬 Interessant: Odoo està pensat perquè siga fàcilment modificable per la web, sense necessitat d'entrar al codi. Això és molt útil per a prototipar les vistes, per exemple.
+Una de les funcionalitats és el **mode desenvolupador**, que permet, entre moltes altres coses, explorar els models que té en aquest moment el servidor. 
 
 Els models tenen alguns atributs del model, com “_name” o “_description”. Un altre atribut de model important és “_rec_name” que indica que atribut pren nom el registre i que per defecte apunta a l'atribut “name” (no confondre amb “_name”).
 - En les vistes (que veurem més endavant), en alguns camps es basa en l'atribut marcat per “_rec_name”, que per defecte és “name”. Si no tenim un atribut “name” o volem que siga un altre atribut el que de nom, podem modificar-ho amb “_rec_name=’nomatribut’”.
@@ -217,68 +220,79 @@ A continuació, observarem els “fields” relacionals. Atés que l'ORM evita q
 En situacions com la de l'exemple, aquestes relacions acaben estant en la base de dades amb claus alienes. Però amb els frameworks que implementen ORM, tot això és molt més senzill.
 
 Per a això utilitzarem els “fields” relacionals d'Odoo:
-- Many2one: és el més simple. Indica que el model en el qual està té una relació molts a un amb un altre model. Això significa que un registre té relació amb un únic registre de l'altre model, mentre que l'altre registre pot tenir relació amb molts registres del model que té el “Many2one”. En la taula de la base de dades, això es traduirà en una clau aliena a l'altra taula.
+- Many2one: és el més simple. Indica que el model en el qual està té una relació molts a un amb un altre model. Això significa que un registre té relació amb un únic registre de l'altre model, mentre que l'altre registre pot tenir relació amb molts registres del model que té el `Many2one`. En la taula de la base de dades, això es traduirà en una clau aliena a l'altra taula.
   - Exemple on es pretén que cada ciutat emmagatzeme el seu país.
-    
-  ![alt text](./imatges/image2.png)
+
+  ![Diagrama de relació Many2one entre Ciutat i País](./imatges/image2.png)
 
 ```python
-pais_id = fields.Many2one('modulo.pais') # La forma más común, en el Modelo Ciudad
-pais_id = fields.Many2one(comodel_name='modulo.pais') # Otra forma, con argumento
+pais_id = fields.Many2one('modulo.pais')  # La forma més comuna, en el model Ciutat
+pais_id = fields.Many2one(comodel_name='modulo.pais')  # Altra forma, amb argument
 ```
 
->❕ Atenció: al principi pot semblar contra intuïtiu el nom de “Many2one” amb la mena de relació. Reflexiona sobre aquest diagrama i feix altres proves per a acostumar-te a aquesta mena de relació.
+>❕ Atenció: al principi pot semblar contraintuïtiu el nom de `Many2one` amb la mena de relació. Reflexiona sobre aquest diagrama i fes altres proves per a acostumar-te a aquesta mena de relació.
 
-- One2many: la inversa del “Many2one”. De fet, necessita que existisca un “Many2one” en l'altre model relacionat. Aquest “field” no suposa cap canvi en la base de dades, ja que és l'equivalent a fer un 'SELECT' sobre les claus alienes de l'altra taula. El “One2many” es comporta com un camp calculat cada vegada que es veurà.
+- One2many: la inversa del `Many2one`. De fet, necessita que existisca un `Many2one` en l'altre model relacionat. Aquest `field` no suposa cap canvi en la base de dades, ja que és l'equivalent a fer un `SELECT` sobre les claus alienes de l'altra taula. El `One2many` es comporta com un camp calculat cada vegada que es visualitza.
   - Exemple on es pretén que cada país puga accedir a les seues ciutats.
 
-  ![alt text](./imatges/image3.png)
+  ![Diagrama de relació One2many entre País i Ciutats](./imatges/image3.png)
 
 ```python
-pais_id = fields.Many2one('modulo.pais') # Esto en el modelo Ciudad, indica un many2one
-ciudades_ids = field.One2many('modulo.ciudad', 'pais_id') # En el modelo Pais.
-#El nombre del modelo y el field que tiene el Many2one necesario para que funcione.
+pais_id = fields.Many2one('modulo.pais')  # En el model Ciutat, indica un Many2one
+ciudades_ids = fields.One2many('modulo.ciudad', 'pais_id')  # En el model País:
+# Nom del model relacionat i el field Many2one invers necessari perquè funcione.
 ```
 
-- Many2many: es tracta d'una relació molts a molts. Això s'acaba mapejant com una taula intermèdia amb claus alienes a les dues taules. Fer els “Many2many” simplifica molt la gestió d'aquestes taules intermèdies i evita redundàncies o errors. La majoria dels “Many2many” són molt fàcils de gestionar, però alguns necessiten conéixer realment que ha passat en l'ORM.
+- Many2many: es tracta d'una relació molts a molts. Això s'acaba mapejant com una taula intermèdia amb claus alienes a les dues taules. Fer els `Many2many` simplifica molt la gestió d'aquestes taules intermèdies i evita redundàncies o errors. La majoria dels `Many2many` són molt fàcils de gestionar, però alguns necessiten conéixer realment què ha passat en l'ORM.
   - Exemple que indica que un alumne pot tenir molts mòduls i un mòdul pot tenir molts alumnes.
 
-  ![alt text](./imatges/image4.png)
+  ![Diagrama de relació Many2many entre Alumne i Mòdul](./imatges/image4.png)
 
 ```python
-modulos_ids = fields.Many2many('modulo.modulo') # Esto en el modelo Alumno
-alumnos_ids = field.Many2many('modulo.alumno') # Esto en el modelo Modulo. 
+modulos_ids = fields.Many2many('modulo.modulo')  # En el model Alumne
+alumnos_ids = fields.Many2many('modulo.alumno')  # En el model Mòdul
 ```
 
-En l'exemple anterior, Odoo interpretarà que aquests dos “Many2many” corresponen a la mateixa relació i crearà una taula intermèdia amb un nom generat a partir del nom dels dos models. No obstant això, no tenim control sobre la taula intermèdia.
+En l'exemple anterior, Odoo interpretarà que aquests dos `Many2many` corresponen a la mateixa relació i crearà una taula intermèdia amb un nom generat a partir del nom dels dos models. No obstant això, no tenim control sobre la taula intermèdia.
 
-Pot ser que en altres contextos, necessitem tenir dues relacions “Many2many” independents sobre dos mateixos models. Observem aquest diagrama:
+Pot ser que en altres contextos necessitem tenir dues relacions `Many2many` independents sobre dos mateixos models. Observem aquest diagrama:
 
-  ![alt text](./imatges/image5.png)
+  ![Diagrama de doble relació Many2many entre Alumne i Mòdul](./imatges/image5.png)
 
-Existeixen dues relacions “Many2many”:
-- Les de “alumnes amb mòduls”, descrita en l'exemple anterior.
+Existeixen dues relacions `Many2many`:
+- La d'«alumnes amb mòduls», descrita en l'exemple anterior.
 - Una nova relació, on es relacionen alumnes repetidors amb mòduls pendents.
 
 No han de coincidir, però si no s'especifica una taula intermèdia diferent, **<u>Odoo considerarà que és la mateixa relació</u>**. En aquests casos cal especificar la taula intermèdia amb la sintaxi completa per a evitar errors:
 
 ```python
-alumnos_ids = fields.Many2many(comodel_name='modulo.alumno',
-   relation='modulos_alumnos', # El nombre de la tabla intermedia
-   column1='modulo_id', # El nombre en la tabla intermedia de la clave a este modelo
-   column2='alumno_id')  # El nombre de la clave al otro modelo.
-repetidores_ids = fields.Many2many(comodel_name='modulo.alumno',
-   relation='modulos_alumnos_repetidores', # El nombre de la tabla intermedia
-   column1='modulo_id', # El nombre en la tabla intermedia de la clave a este modelo
-   column2='alumno_id')  # El nombre de la clave al otro modelo.
-modulos_ids = field.Many2many(comodel_name='modulo.modulo',
-   relation='modulos_alumnos', # El nombre de la tabla intermedia
-   column1='alumno_id', # El nombre en la tabla intermedia de la clave a este modelo
-   column2='modulo_id')  # El nombre de la clave al otro modelo.
-pendientes_ids = field.Many2many(comodel_name='modulo.modulo',
-   relation='modulos_alumnos_repetidores', # El nombre de la tabla intermedia
-   column1='alumno_id', # El nombre en la tabla intermedia de la clave a este modelo
-   column2='modulo_id')  # El nombre de la clave al otro modelo.
+# En el model modulo.modulo:
+alumnos_ids = fields.Many2many(
+    comodel_name='modulo.alumno',
+    relation='modulos_alumnos',            # Nom de la taula intermèdia
+    column1='modulo_id',                   # Clau cap a aquest model
+    column2='alumno_id',                   # Clau cap a l'altre model
+)
+repetidores_ids = fields.Many2many(
+    comodel_name='modulo.alumno',
+    relation='modulos_alumnos_repetidores',  # Segona taula intermèdia
+    column1='modulo_id',
+    column2='alumno_id',
+)
+
+# En el model modulo.alumno:
+modulos_ids = fields.Many2many(
+    comodel_name='modulo.modulo',
+    relation='modulos_alumnos',
+    column1='alumno_id',
+    column2='modulo_id',
+)
+pendientes_ids = fields.Many2many(
+    comodel_name='modulo.modulo',
+    relation='modulos_alumnos_repetidores',
+    column1='alumno_id',
+    column2='modulo_id',
+)
 ```
 
 Les relacions “Many2one”, “One2many” i “Many2many” suposen la majoria de les relacions necessàries en qualsevol programa. Hi ha un altre tipus de “fields” relacionals especials que faciliten la programació:
@@ -307,54 +321,57 @@ Una vegada estudiat el concepte de model i dels 'fields', detinguem-nos un momen
 ```python
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api
-from openerp.exceptions import ValidationError
-####
-class net(models.Model):
- 	_name = 'networks.net'
- 	_description = 'Networks Model'
- 	name = fields.Char()
- 	net_ip = fields.Char()
- 	mask = fields.Integer()
- 	net_map = fields.image()
- 	net_class = fields.Selection([('a','A'),('b','B'),('c','C')])
- 	pcs = fields.One2many('networks.pc','net')
- 	servers = fields.Many2many('networks.pc',relation='net_servers')     	 
+from odoo.exceptions import ValidationError
 
-class pc(models.Model):
- 	_name = 'networks.pc'
- 	_description = 'PCs Model'
- 	name = fields.Char(default="PC")
- 	number = fields.Integer()
- 	ip = fields.Char()
- 	ping = fields.Float()
- 	registered = fields.Date()
- 	uptime = fields.Datetime()
- 	net = fields.Many2one('networks.net')
- 	user = fields.Many2one('res.partner')
- 	servers = fields.Many2many('networks.net',relation='net_servers')
+
+class Net(models.Model):
+    _name = 'networks.net'
+    _description = 'Networks Model'
+
+    name = fields.Char()
+    net_ip = fields.Char()
+    mask = fields.Integer()
+    net_map = fields.Image()
+    net_class = fields.Selection([('a', 'A'), ('b', 'B'), ('c', 'C')])
+    pcs = fields.One2many('networks.pc', 'net')
+    servers = fields.Many2many('networks.pc', relation='net_servers')
+
+
+class Pc(models.Model):
+    _name = 'networks.pc'
+    _description = 'PCs Model'
+
+    name = fields.Char(default="PC")
+    number = fields.Integer()
+    ip = fields.Char()
+    ping = fields.Float()
+    registered = fields.Date()
+    uptime = fields.Datetime()
+    net = fields.Many2one('networks.net')
+    user = fields.Many2one('res.partner')
+    servers = fields.Many2many('networks.net', relation='net_servers')
 ```
 
-Com es pot veure, estan quasi tots els tipus bàsics de field. També podem veure fields relacionals. Parem atenció al “Many2one” anomentat “net” dels “PC” que permet que funcione l'”One2many” anomenat “pcs” del model “networks.net”. També són interessants els “Many2many” en els quals declarem el nom de la relació per a controlar el nom de la taula intermèdia.
+Com es pot veure, estan quasi tots els tipus bàsics de `field`. També podem veure `fields` relacionals. Parem atenció al `Many2one` anomenat `net` dels PC que permet que funcione l'`One2many` anomenat `pcs` del model `networks.net`. També són interessants els `Many2many` en els quals declarem el nom de la relació per a controlar el nom de la taula intermèdia.
 
-Una vegada repassats els tipus de fields i vist un exemple, ja podríem fer un mòdul amb dades estàtiques i relacions entre els models. Ens faltaria la vista per a poder veure aquests models en el client web. Pots passar directament a l'apartat de la vista si vols tenir un mòdul funcional mínim. Però en el model queden algunes coses que explicar.
+Una vegada repassats els tipus de `fields` i vist un exemple, ja podríem fer un mòdul amb dades estàtiques i relacions entre els models. Ens faltaria la vista per a poder veure aquests models en el client web. Pots passar directament a l'apartat de la vista si vols tenir un mòdul funcional mínim. Però en el model queden algunes coses que explicar.
 
 ## 5.4  Atributs “fields” computats (“computed”)
-Fins ara, els “fields” que hem vist emmagatzemaven alguna cosa en la base de dades. No obstant això, pot ser que no vulguem que algunes dades esten guardats en la base de dades, sinó que es recalculen cada vegada que els veurem. En aqueix cas, cal utilitzar camps computats.
-Un “field computed” es defineix igual que un normal, però entre els seus arguments cal indicar el nom de la funció que el computa:
+Fins ara, els `fields` que hem vist emmagatzemaven alguna cosa en la base de dades. No obstant això, pot ser que no vulguem que algunes dades estiguen guardades en la base de dades, sinó que es recalculen cada vegada que els visualitzem. En aqueix cas, cal utilitzar camps computats.
+Un `field computed` es defineix igual que un normal, però entre els seus arguments cal indicar el nom de la funció que el computa:
 
 ```python
 taken_seats = fields.Float(string="Taken seats", compute='_taken_seats')
-@api.depends('seats', 'attendee_ids')  # El decorador @api.depends() indica que se llama a  
-    # la función cada vez que cambie el valor de los fields
-    # seats i attendee_ids.
 
+@api.depends('seats', 'attendee_ids')
+# El decorador @api.depends() indica que es crida la funció
+# cada vegada que canvie el valor dels fields seats o attendee_ids.
 def _taken_seats(self):
-    for r in self:  # El for recorre self, que es un recordset con los registros activos      	
-
-if not r.seats: # r es un singleton y se puede acceder a los atributos como un objeto
-  r.taken_seats = 0.0 # esta asignación ya hace que se vea el resultado.
-else:
-  r.taken_seats = 100.0 * len(r.attendee_ids) / r.seats
+    for r in self:  # El for recorre self, que és un recordset amb els registres actius
+        if not r.seats:  # r és un singleton i es pot accedir als atributs com un objecte
+            r.taken_seats = 0.0  # Aquesta assignació ja fa que es veja el resultat
+        else:
+            r.taken_seats = 100.0 * len(r.attendee_ids) / r.seats
 ```
 
 Els “field computed” no es guarden en la base de dades, però en algunes ocasions pot ser que necessitem que es guarde (per exemple, per a cercar sobre ells). En aquest cas podem usar “store=True”. **Això és perillós, ja que pot ser que no recalcule més aqueix camp. El decorador “@api.depends()” soluciona aqueix problema si el “computed” depén d'un altre “field”**. 
@@ -397,161 +414,163 @@ Aquest efecte es pot veure de manera clara en la funció lambda que calcula l'ho
 > 💬 Interessant: no hi ha millor manera d'aprendre que provar les coses. Recomanem crear un model nou amb valors per defecte i provar de posar la data només amb la funció de data i després dins de la funció lambda i comprovar el que passa.
 
 ## 5.6  Restriccions (constraints)
-No en tots els “fields” els usuaris poden posar de tot. Per exemple, podem necessitar limitar el preu d'un producte en funció d'uns límits preestablits. Si l'usuari crea un nou producte i es passa en posar el preu, no ha de deixar-li guardar. Les restriccions s'aconsegueixen amb un decorador anomenat “@api.constraint()” el qual executarà una funció que revisarà si l'usuari ha introduït correctament les dades. Vegem un exemple:
+No en tots els `fields` els usuaris poden posar de tot. Per exemple, podem necessitar limitar el preu d'un producte en funció d'uns límits preestablits. Si l'usuari crea un nou producte i es passa en posar el preu, no ha de deixar-li guardar. Les restriccions s'aconsegueixen amb un decorador anomenat `@api.constrains()`, el qual executarà una funció que revisarà si l'usuari ha introduït correctament les dades. Vegem un exemple:
 
 ```python
 from odoo.exceptions import ValidationError
-...
+# ...
+
 @api.constrains('age')
-def _check_age(self): 
+def _check_age(self):
     for record in self:
         if record.age > 20:
-             raise ValidationError("Your record is too old: %s" % record.age)
+            raise ValidationError("Your record is too old: %s" % record.age)
 ```
 
-Es suposa que hi ha un “field” anomenat “age”. Quan és modificat i s'intenta guardar es diu a la funció que té el decorador. Aquesta recorre el “recordset” (recordem que és important posar sempre el “for record in self”). Per a cada “singleton” compara l'edat i si alguna és major de 20, llança un error de validació. Aquest llançament impedeix que es guarde en la base de dades i avisa a l'usuari del seu error.
+Se suposa que hi ha un `field` anomenat `age`. Quan és modificat i s'intenta guardar, es crida la funció que té el decorador. Aquesta recorre el `recordset` (recordem que és important posar sempre el `for record in self`). Per a cada `singleton` compara l'edat i, si alguna és major de 20, llança un error de validació. Aquest llançament impedeix que es guarde en la base de dades i avisa l'usuari del seu error.
 
-A vegades és més còmode posar una restricció SQL que fer l'algorisme que el comprova. A més de més eficient en termes de computació. Per a això podem usar una 
+A vegades és més còmode posar una restricció SQL que fer l'algorisme que el comprova, a més de ser més eficient en termes de computació. Per a això podem usar `_sql_constraints`:
 
 ```python
-“_sql_constraints”:
 _sql_constraints = [
-('name_uniq', 'unique(name)', 'Custom Warning Message'),
-('contact_uniq', 'unique(contact)', 'Custom Warning Message')
+    ('name_uniq', 'unique(name)', 'Custom Warning Message'),
+    ('contact_uniq', 'unique(contact)', 'Custom Warning Message'),
 ]
 ```
 
-Les “SQL contraints” són una llista de tuples en les quals està el nom de la restricció, la restricció SQL i el missatge en cas d’errada.
+Les `SQL constraints` són una llista de tuples en les quals està el nom de la restricció, la restricció SQL i el missatge en cas d'errada.
 
 # **6. Vista**
 
-![alt text](./imatges/image6.png)
+![Esquema de comunicació client web i servidor en Odoo](./imatges/image6.png)
 
-L'esquema Model-Vista-Controlador que segueix Odoo, la vista s'encarrega de tot el que té a veure amb la interacció amb l'usuari. En Odoo, la vista és un programa complet de client en Javascript que es comunica amb el servidor amb missatges breus. La vista té tres parts molt diferents: El “backend”, la web i el TPV. Nosaltres ens centrarem en la vista del “backend”. 
+En l'esquema Model-Vista-Controlador que segueix Odoo, la vista s'encarrega de tot el que té a veure amb la interacció amb l'usuari. En Odoo, la vista és un programa complet de client en Javascript que es comunica amb el servidor amb missatges breus. La vista té tres parts molt diferents: el *backend*, la web i el TPV. Nosaltres ens centrarem en la vista del *backend*.
 
-En la primera connexió amb el navegador web, el servidor Odoo li proporciona un HTML mínim, una SPA (Single Page Application) en Javascript i un CSS. Això és un client web del servidor, és el que es considera la vista. Però tampoc carrega la vista completa, ja que podria ser immensa. Cada vegada que els menús o botons de la vista requereixen carregar la visualització d'unes dades, demanen al servidor un XML que definisca com es veuran aqueixes dades i un JSON amb les dades. Llavors la vista renderitza les dades segons l'esquema de l’XML i els estils definits en el client. Aquesta visualització es fa amb uns elements anomenats Ginys, que són combinacions de CSS, HTML i Javascript que defineixen l'aspecte i comportament d'una mena de dades en una vista en concret. Tot això és el que veurem amb detall en aquest apartat.
+En la primera connexió amb el navegador web, el servidor Odoo li proporciona un HTML mínim, una SPA (Single Page Application) en Javascript i un CSS. Això és un client web del servidor, és el que es considera la vista. Però tampoc carrega la vista completa, ja que podria ser immensa. Cada vegada que els menús o botons de la vista requereixen carregar la visualització d'unes dades, demanen al servidor un XML que definisca com es veuran aqueixes dades i un JSON amb les dades. Llavors la vista renderitza les dades segons l'esquema de l’XML i els estils definits en el client. Aquesta visualització es fa amb uns elements anomenats ginys (*widgets*), que són combinacions de CSS, HTML i Javascript que defineixen l'aspecte i comportament d'una mena de dades en una vista en concret. Tot això és el que veurem amb detall en aquest apartat.
 
-![alt text](./imatges/image7.png)
+![Flux de càrrega de vistes XML i dades JSON en el client web](./imatges/image7.png)
 
-Els XML que defineixen els elements de la vista es guarden en la base de dades i són consultats com qualsevol altre model. D'aquesta manera se simplifica la comunicació entre el client web i el servidor i el treball del controlador. Com que quan creguem un mòdul, volem definir les seues vistes, hem de crear arxius XML per a guardar coses en la base de dades. Aquests seran referenciats en el “__manifest__.py” en l'apartat de data.
+Els XML que defineixen els elements de la vista es guarden en la base de dades i són consultats com qualsevol altre model. D'aquesta manera se simplifica la comunicació entre el client web i el servidor i el treball del controlador. Com que quan creem un mòdul volem definir les seues vistes, hem de crear arxius XML per a guardar aquestes definicions en la base de dades. Aquests seran referenciats en el `__manifest__.py` en l'apartat de `data`.
 
-> 💬 Interessant: observeu el que ha passat quan es crea un mòdul amb “scaffold”. En el “__manifest__.py” hi ha una referència a un XML en el directori “views”. Aquest XML té un exemple comentat dels principals elements de les vistes, que veurem a continuació.
+> 💬 Interessant: observeu el que ha passat quan es crea un mòdul amb `scaffold`. En el `__manifest__.py` hi ha una referència a un XML en el directori `views`. Aquest XML té un exemple comentat dels principals elements de les vistes, que veurem a continuació.
 
 La vista té diversos elements necessaris per a funcionar:
-- Defincions de vistes: són els més evidents. Són les mateixes definicions de les vistes, guardades en el model “ir.ui.view”. Aquests elements tenen almenys els “fields” que es mostraran i poden tenir informació sobre la disposició, el comportament o l'aspecte dels “fields”.
-- Menus: són altres elements fonamentals. Estan distribuïts de manera jeràrquica i es guarden en el model “ir.ui.menu”. 
-- Actions: les accions o “actions” enllacen una acció de l'usuari (com prémer en un menú) amb una anomenada al servidor des del client per a demanar alguna cosa (com carregar una nova vista). Les “action”’ estan guardades en diversos models depenent del tipus.
+- Definicions de vistes: són els més evidents. Són les mateixes definicions de les vistes, guardades en el model `ir.ui.view`. Aquests elements tenen almenys els `fields` que es mostraran i poden tenir informació sobre la disposició, el comportament o l'aspecte dels `fields`.
+- Menús: són altres elements fonamentals. Estan distribuïts de manera jeràrquica i es guarden en el model `ir.ui.menu`.
+- Accions (*actions*): les accions enllacen una acció de l'usuari (com prémer en un menú) amb una crida al servidor des del client per a demanar alguna cosa (com carregar una nova vista). Les `action` estan guardades en diversos models depenent del tipus.
 Ací un exemple complet:
 
-```python
+```xml
 <odoo>
   <data>
-	<!-- explicit list view definition -->
-	<record model="ir.ui.view" id="prueba.student_list">
-  	   <field name="name">Student list</field>
-  	   <field name="model">prueba.student</field>
-  	   <field name="arch" type="xml">
-    	    <tree>
-      	     <field name="name"/>
-      	     <field name="topics"/>
-    	    </tree>
-  	   </field>
-	</record>
-	<!-- actions opening views on models -->
-	<record model="ir.actions.act_window" id="prueba.student_action_window">
-  	   <field name="name">student window</field>
-  	   <field name="res_model">prueba.student</field>
-  	   <field name="view_mode">tree,form</field>
-	</record>
-	<!-- Top menu item --> 
-	<menuitem name="prueba" id="prueba.menu_root"/>
-	<!-- menu categories -->
-	<menuitem name="Administration" id="prueba.menu_1" parent="prueba.menu_root"/>
-       <!-- actions -->
-	<menuitem name="Students" id="prueba.menu_1_student_list" parent="prueba.menu_1"
-       action="prueba.student_action_window"/>
+    <!-- explicit list view definition -->
+    <record model="ir.ui.view" id="prova.student_list">
+      <field name="name">Student list</field>
+      <field name="model">prova.student</field>
+      <field name="arch" type="xml">
+        <tree>
+          <field name="name"/>
+          <field name="topics"/>
+        </tree>
+      </field>
+    </record>
+    <!-- actions opening views on models -->
+    <record model="ir.actions.act_window" id="prova.student_action_window">
+      <field name="name">student window</field>
+      <field name="res_model">prova.student</field>
+      <field name="view_mode">tree,form</field>
+    </record>
+    <!-- Top menu item -->
+    <menuitem name="prova" id="prova.menu_root"/>
+    <!-- menu categories -->
+    <menuitem name="Administration" id="prova.menu_1" parent="prova.menu_root"/>
+    <!-- actions -->
+    <menuitem name="Students" id="prova.menu_1_student_list" parent="prova.menu_1"
+              action="prova.student_action_window"/>
   </data>
 </odoo>
 ```
 
-En aquest exemple es veuen “records” en XML que indiquen que es guardarà en la base de dades. Aquests “records” diuen el model on es guardarà i la llista de “fields” que volem guardar.
+En aquest exemple es veuen `records` en XML que indiquen què es guardarà en la base de dades. Aquests `records` diuen el model on es guardarà i la llista de `fields` que volem guardar.
 
-El primer “record” defineix una vista de tipus “tree” que és una llista d'estudiants on es veuran els camps “name” i “topics”. El segon “rècord” és la definició d'un “action” tipus “window”, és a dir, que obri una finestra per a mostrar unes vistes de tipus “tree” i “form” (formulari). Els altres defineixen tres nivells de menú: el superior, l'intermedi i el menú desplegable que conté el “action”. Quan l'usuari navegue pels dos menús superiors i pressione el tercer element de menú s'executarà aquest “action” que carregarà la vista “tree” definida i una vista “form” inventada per Odoo.
+El primer `record` defineix una vista de tipus `tree` que és una llista d'estudiants on es veuran els camps `name` i `topics`. El segon `record` és la definició d'un `action` tipus `window`, és a dir, que obri una finestra per a mostrar unes vistes de tipus `tree` i `form` (formulari). Els altres defineixen tres nivells de menú: el superior, l'intermedi i el menú desplegable que conté l'`action`. Quan l'usuari navegue pels dos menús superiors i pressione el tercer element de menú s'executarà aquest `action` que carregarà la vista `tree` definida i una vista `form` generada automàticament per Odoo.
 
-> 💬 Interessant: per a poder observar un model en el client web d'Odoo no necessitem més que un menú que accione un “action” tipus “window” sobre aqueix model. Odoo és capaç d'inventar les vistes bàsiques que ens permeten observar-ho. No obstant això solen ser menys atractives i útils que les que definim nosaltres. 
+> 💬 Interessant: per a poder observar un model en el client web d'Odoo no necessitem més que un menú que accione un `action` tipus `window` sobre aqueix model. Odoo és capaç de generar automàticament les vistes bàsiques que ens permeten observar-lo. No obstant això solen ser menys atractives i útils que les que definim nosaltres.
 
-Quedem-nos de moment amb la definició bàsica d'un “action window” i dels menús. Ens centrarem abans en les vistes.
+Quedem-nos de moment amb la definició bàsica d'un `action window` i dels menús. Ens centrarem abans en les vistes.
 
 ## 6.1  Vista Tree
-La vista “tree” mostra una llista de “records” sobre un model. Vegem un exemple bàsic:
+La vista `tree` mostra una llista de `records` sobre un model. Vegem un exemple bàsic:
 
-```python
-<record model="ir.ui.view" id="prueba.student_list">
-  	   <field name="name">Student list</field>
-  	   <field name="model">prueba.student</field>
-  	   <field name="arch" type="xml">
-    	    <tree>
-      	     <field name="name"/>
-      	     <field name="topics"/>
-    	    </tree>
-  	   </field>
+```xml
+<record model="ir.ui.view" id="prova.student_list">
+  <field name="name">Student list</field>
+  <field name="model">prova.student</field>
+  <field name="arch" type="xml">
+    <tree>
+      <field name="name"/>
+      <field name="topics"/>
+    </tree>
+  </field>
 </record>
 ```
 
-Com es pot observar, aquesta vista es guardarà en el model “ir.ui.view” amb un external ID anomenat “prueba.student_list”. Té més possibles “fields”, però els mínims necessaris són “name”, “model” i “arch”. El “field arch” guarda l’XML que serà enviat al client perquè renderitze la vista.
-Dins del “field arch” està l'etiqueta “<tree>” que indica que és una llista i dins d'aquesta etiqueta tenim més “fields” que són els “fields” del model “prova.student” que volem que es vegen.
+Com es pot observar, aquesta vista es guardarà en el model `ir.ui.view` amb un external ID anomenat `prova.student_list`. Té més possibles `fields`, però els mínims necessaris són `name`, `model` i `arch`. El `field arch` guarda l’XML que serà enviat al client perquè renderitze la vista.
+Dins del `field arch` està l'etiqueta `<tree>` que indica que és una llista i dins d'aquesta etiqueta tenim més `fields`, que són els camps del model `prova.student` que volem que es vegen.
 
-Aquesta vista “tree” es pot millorar de moltes formes. Vegem algunes d'elles:
+> 📖 Nota de versió (Odoo 17 vs Odoo 18+): en **Odoo 17** s'utilitza l'etiqueta `<tree>` i `view_mode` `tree,form`. A partir d'Odoo 18+, aquesta etiqueta passa a denominar-se `<list>` (`list,form`).
+
+Aquesta vista `tree` es pot millorar de moltes formes. Vegem algunes d'elles:
 
 ### 6.1.1  Colors en les línies
 Odoo no dona llibertat absoluta al desenvolupador en aquest aspecte i permet un nombre limitat d'estils per a donar a les línies en funció d'alguna condició. Aquests estils són com els de Bootstrap:
-- decoration-bf: líneas en BOLD 
-- decoration-it: líneas en ITALICS 
-- decoration-danger: color LIGHT RED 
-- decoration-info: color LIGHT BLUE 
-- decoration-muted: color LIGHT GRAY 
-- decoration-primary: color LIGHT PURPLE 
-- decoration-success: color LIGHT GREEN 
-- decoration-warning: color LIGHT BROWN
+- `decoration-bf`: línies en negreta (BOLD)
+- `decoration-it`: línies en cursiva (ITALICS)
+- `decoration-danger`: color roig clar (LIGHT RED)
+- `decoration-info`: color blau clar (LIGHT BLUE)
+- `decoration-muted`: color gris clar (LIGHT GRAY)
+- `decoration-primary`: color porpra clar (LIGHT PURPLE)
+- `decoration-success`: color verd clar (LIGHT GREEN)
+- `decoration-warning`: color marró / ambre clar (LIGHT WARNING)
 
-```python
-<tree  decoration-info="state=='draft'" decoration-danger="state=='trashed'">
+```xml
+<tree decoration-info="state == 'draft'" decoration-danger="state == 'trashed'">
 ```
 
-En aquest exemple es veu com s'assigna un estil en funció del valor del “field state”.
+En aquest exemple es veu com s'assigna un estil en funció del valor del `field state`.
 
-> 💬 Interessant: es pot comparar un “field date” amb una variable de “QWeb” anomenada “current_date”: 
+> 💬 Interessant: es pot comparar un `field date` amb una variable de QWeb anomenada `current_date`:
 
-```python
-<tree  decoration-info="start_date==current_date">
+```xml
+<tree decoration-info="start_date == current_date">
 ```
 
 ### 6.1.2  Línies editables
-Si no necessitem un formulari per a modificar alguns “fields”, podem fer el “tree” editable.
+Si no necessitem un formulari per a modificar alguns `fields`, podem fer el `tree` editable.
 
 >❕ Atenció: si ho fem editable no s'obrirà un formulari quan l'usuari faça clic en un element de la llista.
 
-Per a fer-ho editable cal posar l'atribut “editable=’[top | bottom]’". A més, poden tenir un atribut “on_write” que indica què fer quan s'edita.
+Per a fer-ho editable cal posar l'atribut `editable="top"` o `editable="bottom"`.
 
 ### 6.1.3  Camps invisibles
-Alguns camps només han d'estar per a definir el color de la línia, servir com a llançador d'un “field computed” o ser cercats, però l'usuari no necessita veure'ls. Per a això es pot posar l'atribut “invisible=’1’” en el “field” que necessitem.
+Alguns camps només han d'estar per a definir el color de la línia, servir com a llançador d'un `field computed` o ser cercats, però l'usuari no necessita veure'ls. Per a això, en un `<tree>` d'Odoo 17 es pot posar l'atribut `column_invisible="1"` (o `column_invisible="True"`) en el `<field>` que necessitem amagar.
 
 ### 6.1.4  Càlculs de totals
-En els “fields” numèrics, si volem mostrar la suma total, podem usar l'atribut “sum”.
+En els `fields` numèrics, si volem mostrar la suma total, podem usar l'atribut `sum`.
 
-Exemple de com quedaria una vista “tree” amb tot el que hem explicat:
+Exemple de com quedaria una vista `tree` amb tot el que hem explicat:
 
-```python
+```xml
 <record model="ir.ui.view" id="prova.student_list">
-  	<field name="name">Student list</field>
-  	<field name="model">prova.student</field>
-  	<field name="arch" type="xml">
-    	  <tree decoration-info="qualification&lt;5" editable="top">
-      	   <field name="name"/>
-      	   <field name="topics" invisible="true"/>
-          <field name="qualification" sum="Total Qualifications"/>
-    	  </tree>
-  	</field>
+  <field name="name">Student list</field>
+  <field name="model">prova.student</field>
+  <field name="arch" type="xml">
+    <tree decoration-info="qualification &lt; 5" editable="top">
+      <field name="name"/>
+      <field name="topics" column_invisible="1"/>
+      <field name="qualification" sum="Total Qualifications"/>
+    </tree>
+  </field>
 </record>
 ```
 
@@ -561,117 +580,121 @@ Aquesta vista permet editar o crear un nou registre en el model que represente. 
 >❕ Atenció: en aquesta vista cal tenir en compte que al final es traduirà en elements HTML i CSS i que els selectors CSS són estrictes amb l'ordre i jerarquia de les etiquetes. Per tant, no totes les combinacions funcionen sempre.
 
 El formulari deixa certa llibertat al desenvolupador per a controlar la disposició dels “fields” i l'estètica. No obstant això, hi ha un esquema que convé seguir.
-Un formulari pot ser l'etiqueta “<form>” amb etiquetes de “fields” dins, igual que el “tree”. Però aconseguir un bon resultat serà més complicat i cal introduir elements HTML. Odoo proposa uns contenidors amb uns estils predefinits que funcionen bé i estandarditzen els formularis de tota l'aplicació.
+Un formulari pot ser l'etiqueta `<form>` amb etiquetes de `fields` dins, igual que el `tree`. Però aconseguir un bon resultat serà més complicat i cal introduir elements HTML. Odoo proposa uns contenidors amb uns estils predefinits que funcionen bé i estandarditzen els formularis de tota l'aplicació.
 
-Perquè un formulari quede bé i no ocupe tota la pantalla es pot usar l'etiqueta “<sheet>” que englobe a la resta d'etiquetes. Si la utilitzem, els “fields” perdran el “label”, per la qual cosa hem de fer servir l'etiqueta“<group string=”nom del grup”>” abans de les dels “fields”. També es pot posar en cada “field” l'etiqueta “<label for="nom del field">”.
-Si fem diversos “groups” o “groups dins de groups”, el CSS d'Odoo ja alinea els “fields” en columnes o els separa correctament. No obstant això, si volem separar manualment alguns “fields”, podem fer servir l'etiqueta “<separator string="nom  del separador"/>”.
-Un altre element de separació i organització és “<notebook> <page string="titol">”, que crea unes pestanyes que amaguen parts del formulari i permeten que càpia en la pantalla.
+Perquè un formulari quede bé i no ocupe tota la pantalla es pot usar l'etiqueta `<sheet>` que englobe la resta d'etiquetes. Si la utilitzem, els `fields` dins d'ella necessiten agrupar-se; per això fem servir l'etiqueta `<group string="nom del grup">` abans dels `<field>`. També es pot posar en cada `field` l'etiqueta `<label for="nom_del_field"/>`.
+Si fem diversos `groups` o `groups` dins de `groups`, el CSS d'Odoo ja alinea els `fields` en columnes o els separa correctament. No obstant això, si volem separar manualment alguns `fields`, podem fer servir l'etiqueta `<separator string="nom del separador"/>`.
+Un altre element de separació i organització és `<notebook>` amb `<page string="títol">`, que crea unes pestanyes que organitzen parts del formulari i permeten que càpia en la pantalla.
 
->❕ Atenció: les combinacions de “group”, “label”, “separator”, “notebook” i “page” són moltes. Es recomana veure com han fet els formularis en algunes parts d'Odoo. Els formularis oficials tenen moltes coses més complexes. Algunes d'elles les observarem a continuació.
+>❕ Atenció: les combinacions de `group`, `label`, `separator`, `notebook` i `page` són moltes. Es recomana veure com han fet els formularis en algunes parts d'Odoo. Els formularis oficials tenen moltes coses més complexes. Algunes d'elles les observarem a continuació.
 
-Una vegada esmentats els elements d'estructura del formulari, veurem com modificar l'aparença dels “fields”.
+Una vegada esmentats els elements d'estructura del formulari, veurem com modificar l'aparença dels `fields`.
 
 ### 6.2.1  Definir una vista “tree” específica als “X2many”
-Els “One2many” i “Many2many” es mostren, per defecte, dins d'un formulari com una sub-vista “tree”. Odoo agafa la vista “tree” amb més prioritat del model al qual fa referència el “X2many” i la incrusta dins del formulari. Això provoca dos problemes:
+Els `One2many` i `Many2many` es mostren, per defecte, dins d'un formulari com una subvista `tree`. Odoo agafa la vista `tree` amb més prioritat del model al qual fa referència el `X2many` i la incrusta dins del formulari. Això provoca dos problemes:
 - Si canvies aqueixa vista també canvien els formularis.
-- Les vistes “tree” quan són independents solen mostrar més “fields” dels quals necessites dins d'un formulari que les referencia.
-Per això es pot definir un “tree” dins del “field”:
+- Les vistes `tree` quan són independents solen mostrar més `fields` dels que necessites dins d'un formulari que les referencia.
+Per això es pot definir un `<tree>` dins del `<field>`:
 
-```python
+```xml
 <field name="subscriptions" colspan="4">
    <tree>...</tree>
 </field>
 ```
 
 ### 6.2.2  Widgets
-Un “widget” és un component del client web que serveix per a representar una dada d'una forma determinada. Un “widget” té una plantilla HTML, un estil amb CSS i un comportament definit amb Javascript. Si volem, per exemple, mostrar i editar dates, Odoo té un “widget” per als “Datetime” que mostra la data amb format de data i mostra un calendari quan estem en manera edició.
-Alguns “fields” poden mostrar-se amb diferents “widgets” en funció del que vulguem. Per exemple, les imatges per defecte estan en un “widget” que permet descarregar-les, però no veure-les en la web. Si li posem “widget=’image’” les mostrarà. 
-És possible fer els nostres propis “widgets”, no obstant això, requereix saber modificar el client web, la qual cosa no està contemplat en aquesta unitat didàctica.
-Ací tenim alguns “widgets” disponibles per a “fields” numèrics:
-- integer: el número sense comes. Si està buit, mostra un 0.
-- char: el caràcter, encara que mostra el camp més ample. Si està buit mostra un buit.
-- id: no es pot editar.
-- float: el número amb decimals
-- percentpie:  un gràfic circular amb el percentatge. 
-- progressbar: una barra de progrés: 
-- monetary: amb dues decimals.
-- field_float_rating: estreles en funció d'un float.
+Un `widget` és un component del client web que serveix per a representar una dada d'una forma determinada. Un `widget` té una plantilla HTML, un estil amb CSS i un comportament definit amb Javascript. Si volem, per exemple, mostrar i editar dates, Odoo té un `widget` per als `Datetime` que mostra la data amb format de data i mostra un calendari quan estem en mode edició.
+Alguns `fields` poden mostrar-se amb diferents `widgets` en funció del que vulguem. Per exemple, les imatges per defecte estan en un `widget` que permet descarregar-les, però no veure-les en la web. Si li posem `widget="image"` les mostrarà.
+És possible fer els nostres propis `widgets`, no obstant això requereix saber modificar el client web, la qual cosa no està contemplat en aquesta unitat didàctica.
+Ací tenim alguns `widgets` disponibles per a `fields` numèrics:
+- `integer`: el número sense comes. Si està buit, mostra un 0.
+- `char`: el caràcter, encara que mostra el camp més ample. Si està buit mostra un buit.
+- `id`: no es pot editar.
+- `float`: el número amb decimals.
+- `percentpie`: un gràfic circular amb el percentatge.
+- `progressbar`: una barra de progrés.
+- `monetary`: amb dos decimals.
+- `field_float_rating`: estreles en funció d'un float.
 
-Per als “fields” de text tenim alguns que amb el seu nom s'expliquen a soles pel seu nom: char, text, email, url, date, html.
-Per als booleans, a partir d'Odoo 13 es pot mostrar una cinta al costat del formulari amb el “widget” anomenat “web_ribbon”.
+Per als `fields` de text tenim alguns que s'expliquen a soles pel seu nom: `char`, `text`, `email`, `url`, `date`, `html`.
+Per als booleans, a partir d'Odoo 13 es pot mostrar una cinta al costat del formulari amb el `widget` anomenat `web_ribbon`.
 
-Els “fields” relacionals es mostren per defecte com un “selection” o un “tree”, però poden ser:
--  many2onebutton: indica només si està seleccionat. 
-- many2many_tags: que mostres les dades com etiquetes. 
+Els `fields` relacionals es mostren per defecte com un `selection` o un `tree`, però poden ser:
+- `many2onebutton`: indica només si està seleccionat.
+- `many2many_tags`: que mostra les dades com a etiquetes.
 
->❕ Atenció: la llista de “widgets” és molt llarga i van entrant i eixint en les diferents versions d'Odoo. Recomanem explorar els mòduls oficials i veure com s'utilitzen per a copiar el codi en el nostre mòdul. Hi ha molts més, alguns sols estan si has instal·lat un determinat mòdul, perquè es van fer a propòsit per a aqueix mòdul, encara que els pots aprofitar si el poses com a dependència.
+>❕ Atenció: la llista de `widgets` és molt llarga i van entrant i eixint en les diferents versions d'Odoo. Recomanem explorar els mòduls oficials i veure com s'utilitzen per a copiar el codi en el nostre mòdul. Hi ha molts més, alguns sols estan si has instal·lat un determinat mòdul, perquè es van fer a propòsit per a aqueix mòdul, encara que els pots aprofitar si el poses com a dependència.
 
 ### 6.2.3  Valors per defecte en els One2many
-Quan tenim un “One2many” en una vista “form”, ens dona l'opció de crear nous registres. Recordem que un “One2many” no és més que una representació del “Many2one” que hi ha en l'altre model. Per tant, si creem nous registres, necessitem que el “Many2one” del model a crear referencie al registre que estem modificant del model que té el formulari. 
+Quan tenim un `One2many` en una vista `form`, ens dona l'opció de crear nous registres. Recordem que un `One2many` no és més que una representació del `Many2one` que hi ha en l'altre model. Per tant, si creem nous registres, necessitem que el `Many2one` del model a crear referencie el registre que estem modificant del model que té el formulari.
 
-Per a aconseguir que el formulari que ix en la finestra emergent tinga aquest valor per defecte, el que farem serà passar per context una dada amb un nom especial que serà interpretat: context="{'default_<nom del field many2one>':active_id}". 
+Per a aconseguir que el formulari que ix en la finestra emergent tinga aquest valor per defecte, el que farem serà passar per context una dada amb un nom especial que serà interpretat: `context="{'default_<nom_del_field_many2one>': active_id}"`.
 
-Això es pot fer també en un “action”. De fet, en pressionar un element del “tree” s'executa un “action” també:
+Això es pot fer també en un `action`. De fet, en pressionar un element del `tree` s'executa un `action` també:
 
-```python
+```xml
 <field name="context">{"default_doctor": active_id}</field>
 ```
 
 >❕ Atenció: el concepte de context en Odoo no està explicat encara. De moment pensem que és un calaix de sastre on posar les variables que volem passar de la vista al controlador i viceversa.
 
-La paraula reservada “active_id” és una variable que apunta al “id” del registre que està actiu en aquest formulari. Per saber més de com utilitzar “context” podeu consultar [https://www.cybrosys.com/blog/how-to-use-context-and-domain-in-odoo-13 i https://odootricks.tips/about/building-blocks/context/](https://www.cybrosys.com/blog/how-to-use-context-and-domain-in-odoo-13 i https://odootricks.tips/about/building-blocks/context/).
+La paraula reservada `active_id` és una variable que apunta a l'`id` del registre que està actiu en aquest formulari. Per saber més de com utilitzar `context` podeu consultar la [guia de context i domain de Cybrosys](https://www.cybrosys.com/blog/how-to-use-context-and-domain-in-odoo-13) i la [documentació de context en OdooTricks](https://odootricks.tips/about/building-blocks/context/).
 
 ### 6.2.4  Domains als Many2one
-Encara que es poden definir en el model, pot ser que en una vista determinada necessitem un “domain” més específic. Així es defineixen:
+Encara que es poden definir en el model, pot ser que en una vista determinada necessitem un `domain` més específic. Així es defineixen:
 
-```python
+```xml
 <field name="hotel" domain="[('ishotel', '=', True)]"/>
 ```
 
-### 6.2.5  Formularis dinàmics
-El client web d'Odoo és una web reactiva. Això vol dir que reacciona a les accions de l'usuari o a esdeveniments de manera automàtica. Part d'aquesta reactivitat es pot definir en la vista “form” fent que es modifique en funció de diversos factors. Això s'aconsegueix amb l'atribut “attrs” entre altres dels “fields”.
-**Es pot ocultar condicionalment un “field”**:
-```python
-<field name="boyfriend_name" attrs="{'invisible':[('married', '!=', False)]}" />
-<field name="boyfriend_name" attrs="{'invisible':[('married', '!=', 'selection_key')]}" />
+### 6.2.5  Formularis dinàmics (sintaxi Odoo 17)
+El client web d'Odoo és una web reactiva. Això vol dir que reacciona a les accions de l'usuari o a esdeveniments de manera automàtica. Part d'aquesta reactivitat es pot definir en la vista `form` fent que es modifique en funció de diversos factors. En **Odoo 17** això s'aconsegueix assignant directament expressions Python als atributs `invisible`, `readonly` i `required` dels camps o grups.
+
+> 📖 Important (canvi en Odoo 17): fins a Odoo 16 s'utilitzava l'atribut `attrs="{'invisible': [...]}"` i `states="..."`. **En Odoo 17 aquests atributs han sigut eliminats** i provoquen un error de validació XML (`Invalid view`); ara s'escriuen directament expressions Python com `invisible="married"` o `readonly="not condition"`.
+
+**Es pot ocultar condicionalment un `field`:**
+```xml
+<field name="boyfriend_name" invisible="married"/>
+<field name="boyfriend_name" invisible="married != 'selection_key'"/>
 ```
 
-**Es pot mostrar en manera edició o lectura**:
-```python
-<field name="partido" class="oe_edit_only"/>
-<field name="equipo" class="oe_read_only"/>
-```
+**Estils de lectura/edició (nota de versió):**
+En versions anteriors a Odoo 16 existien les classes CSS `oe_edit_only` i `oe_read_only` per a alternar camps entre mode lectura i edició; des d'Odoo 16+ els formularis tenen autoguardat directe i aquests estils han quedat obsolets (en el seu lloc s'utilitza `readonly="..."` o `invisible="..."`).
 
-Molts formularis tenen estats i es comporten com un assistent. En funció de cada estat es poden mostrar o ocultar “fields”. Hi ha una drecera a l'exemple anterior si tenim un “field” que específicament es diu “state”. Amb l'atribut “states” es pot mostrar o ocultar elements de la venda:
+Molts formularis tenen estats i es comporten com un assistent. En funció de cada estat (`state`) es poden mostrar o ocultar `fields` o blocs sencers amb l'expressió directa en `invisible`:
 
-```python
-<group states="i,c,d">                 	
+```xml
+<group invisible="state not in ('i', 'c', 'd')">
     <field name="name"/>
 </group>
 ```
 
-També existeix l'opció d'ocultar una columna d'un “tree” d'un “X2many”:
-<field name="lot_id" attrs="{'column_invisible': [('parent.state', 'not in', ['sale', 'done'])] }"/>
+També existeix l'opció d'ocultar una columna d'un `<tree>` incrustat dins d'un `X2many`:
 
-> 💬 Interessant: fixa't en l'exemple anterior que diu “parent.state”. Això fa referència al “field state” del model pare d'aqueix “tree”. Cal tenir en compte que aqueix “tree” es mostra amb el model al qual fa referència el “X2many”, però està dins d'un formulari d'un altre model.
-
-Dins dels formularis dinàmics, es pot editar condicionalment un “field”. Això vol dir que permetrà a l'usuari modificar un “field” en funció d'una condició:
-
-```python
-<field name="name2" attrs="{'readonly': [('condition', '=', False)]}"/>
+```xml
+<field name="lot_id" column_invisible="parent.state not in ('sale', 'done')"/>
 ```
 
-Vegem ara un exemple amb tots els “attrs”:
-```python
-<field name="name" attrs="{'invisible': [('condition1', '=', False)], 
-                           'required': [('condition2', '=', True)], 
-                           'readonly': [('condition3','=',True)]}" />
+> 💬 Interessant: fixa't en l'exemple anterior que diu `parent.state`. Això fa referència al `field state` del model pare d'aqueix `tree`. Cal tenir en compte que aqueix `tree` es mostra amb el model al qual fa referència el `X2many`, però està dins d'un formulari d'un altre model.
+
+Dins dels formularis dinàmics, es pot fer només de lectura o obligatori un `field` condicionalment:
+
+```xml
+<field name="name2" readonly="not condition"/>
+```
+
+Vegem ara un exemple combinant `invisible`, `required` i `readonly` en Odoo 17:
+```xml
+<field name="name"
+       invisible="not condition1"
+       required="condition2"
+       readonly="condition3"/>
 ```
 
 ### 6.2.6  Assistents
-Els formularis d'Odoo poden ser assistents amb les tècniques que acabem d'estudiar. A partir d'Odoo 11 s'usa el “field status”, l'atribut “states” i un “widget” anomenat “statusbar” que mostra aquest “field” en la part superior del formulari com unes fletxes. 
-```python
-<field name="state" widget="statusbar" statusbar_visible="draft,sent,progress,invoiced,done" />
+Els formularis d'Odoo poden funcionar com a assistents o fluxos per etapes amb les tècniques que acabem d'estudiar. S'usa un `field state` (de tipus `Selection`) junt amb el `widget="statusbar"`, que mostra l'estat actual en la part superior del formulari en forma de fletxes:
+```xml
+<field name="state" widget="statusbar" statusbar_visible="draft,sent,progress,invoiced,done"/>
 ```
 
 ## 6.3  Vista Kanban
@@ -680,107 +703,107 @@ A més, donada la gran quantitat d'opcions que tenim en fer un “Kanban”, no 
 
 > 💬 Interessant: aprendre els detalls de QWeb, HTML i CSS necessaris per a dominar el disseny dels “Kanban” suposa molt espai que no podem dedicar en aquest capítol. De moment, la millor manera de fer-los és entendre com funcionen els exemples i mirar, copiar i pegar el codi dels “Kanban” que ja estan fets.
 
-Vegem un exemple mínim de “Kanban” on descriurem posteriorment per a què serveixen les etiquetes i atributs.
+Vegem un exemple mínim de `Kanban` on descriurem posteriorment per a què serveixen les etiquetes i atributs (en Odoo 17 la plantilla principal és `kanban-box`; a partir d'Odoo 18 s'anomena `card`):
 
-```python
-<record model="ir.ui.view" id="terraform.planet_kanban_view">
-        	<field name="name">Student kanban</field>
-        	<field name="model">school.student</field>
-        	<field name="arch" type="xml">
-            	<kanban>
-            	<!-- Estos fields se cargan inicialmente y pueden ser utilizados
-            	por la lógica del Kanban -->
-                	<field name="name" />
-                	<field name="id" /> <!-- Es importante añadir el id para el
-                	record.id.value posterior -->
-                	<field name="image" />
-                	<templates>
-                    	<t t-name="kanban-box">
-                        	<div class="oe_product_vignette"> 
-                           <!-- Aprovechando un CSS de products -->
-                            	<a type="open">
-                                	<img class="o_image_64_contain"
-                                     	t-att-alt="record.name.value"
-                                     	t-att-src="kanban_image('school.student', 'image', record.id.raw_value)" />
-                            	</a>
-                    <!-- Para obtener la imagen necesitamos una función javascript 
-                         que proporciona Odoo Llamada kanban-image y esta necesita 
-                         el nombre del modelo, el field y el id para encontrarla -->
-                   <!-- record es una variable que tiene QWeb para acceder a las 
-                        propiedades del registro que estamos mostrando. Las propiedades
-                        accesibles son las que hemos puesto en los fields de arriba. -->
-                            	<div class="oe_product_desc">
-                                	<h4>
-                                    <a type="edit"> <!-- Abre un formulario de edición -->
-                                        	  <field name="id"></field>
-                                        	  <field name="name"></field>
-                                    </a>
-                                	</h4>
-                            	</div>
-                        	</div>
-                    	</t>
-                	</templates>
-            	</kanban>
-        	</field>
-    	</record>
-```
-
-## 6.4  Vista Calendar
-Aquesta vista mostra un calendari si les dades dels registres del model tenen almenys un “field” que indica una data i un altre que indique una data final o una duració. 
-La sintaxi és molt simple, vegem un exemple:
-
-```python
-<record model="ir.ui.view" id="school.travel_calendar">
-        	<field name="name">travel calendar</field>
-        	<field name="model">school.travel</field>
-        	<field name="arch" type="xml">
-            	<calendar string="Travel Calendar" date_start="launch_time"
-               date_delay="distance" <!-- Puede ser delay (en horas) o date_stop -->
-               color="origin_school"> <!-- El color indica el field que lo modifica
-						No un color literalmente -->
-                	<field name="name"/>
-            	</calendar>
-        	</field>
+```xml
+<record model="ir.ui.view" id="school.student_kanban_view">
+  <field name="name">Student kanban</field>
+  <field name="model">school.student</field>
+  <field name="arch" type="xml">
+    <kanban>
+      <!-- Aquests fields es carreguen inicialment i poden ser utilitzats
+           per la lògica del Kanban -->
+      <field name="name"/>
+      <field name="id"/> <!-- Important afegir l'id per a record.id.raw_value -->
+      <field name="image"/>
+      <templates>
+        <t t-name="kanban-box">
+          <div class="oe_product_vignette">
+            <!-- Aprofitant un CSS de productes -->
+            <a type="open">
+              <img class="o_image_64_contain"
+                   t-att-alt="record.name.value"
+                   t-att-src="kanban_image('school.student', 'image', record.id.raw_value)"/>
+            </a>
+            <!-- La funció JS kanban_image rep el nom del model, el field i l'id.
+                 record permet accedir als camps declarats dalt dins del Kanban. -->
+            <div class="oe_product_desc">
+              <h4>
+                <a type="edit"> <!-- Obri un formulari d'edició -->
+                  <field name="id"/>
+                  <field name="name"/>
+                </a>
+              </h4>
+            </div>
+          </div>
+        </t>
+      </templates>
+    </kanban>
+  </field>
 </record>
 ```
 
-Per defecte el “delay” ho divideix en dies segons la duració de la jornada laboral. Aquesta es pot modificar amb l'atribut “day length”.
+## 6.4  Vista Calendar
+Aquesta vista mostra un calendari si les dades dels registres del model tenen almenys un `field` que indica una data i un altre que indique una data final o una duració.
+La sintaxi és molt simple; vegem un exemple:
+
+```xml
+<record model="ir.ui.view" id="school.travel_calendar">
+  <field name="name">travel calendar</field>
+  <field name="model">school.travel</field>
+  <field name="arch" type="xml">
+    <!-- date_delay pot ser en hores o substituir-se per date_stop -->
+    <!-- color indica el camp pel qual s'assigna color (no un color literal) -->
+    <calendar string="Travel Calendar"
+              date_start="launch_time"
+              date_delay="distance"
+              color="origin_school">
+      <field name="name"/>
+    </calendar>
+  </field>
+</record>
+```
+
+Per defecte el `delay` ho divideix en dies segons la duració de la jornada laboral. Aquesta es pot modificar amb l'atribut `day_length` (en Odoo 17 el calendari s'ajusta amb les hores de la jornada).
 
 ## 6.5  Vista Graph
-La vista “graph” permet mostrar una gràfica a partir d'alguns “fields” numèrics que tinga el model. Aquesta vista pot ser de tipus “pie” (pastís en anglés), “bar” o “line” i es comporta agregant els valors que ha de mostrar.
+La vista `graph` permet mostrar una gràfica a partir d'alguns `fields` numèrics que tinga el model. Aquesta vista pot ser de tipus `pie` (pastís en anglés), `bar` o `line` i es comporta agregant els valors que ha de mostrar.
 
-En aquest exemple es veu un gràfic en el qual es mostrarà l'evolució de les notes en el temps de cada estudiant. Per això el temps es posa com “row”, l'estudiant com a “col” i les dades a mostrar que són les qualificacions com “measure”. En cas d'oblidar posar a l’estudiant com a “col” ens mostraria l'evolució en el temps de la suma de les notes de tots els estudiants.
+En aquest exemple es veu un gràfic en el qual es mostrarà l'evolució de les notes en el temps de cada estudiant. Per això el temps es posa com `row`, l'estudiant com a `col` i les dades a mostrar, que són les qualificacions, com `measure`. En cas d'oblidar posar l'estudiant com a `col` ens mostraria l'evolució en el temps de la suma de les notes de tots els estudiants.
 
-```python
+```xml
 <record model="ir.ui.view" id="school.qualifications_graph">
-  	<field name="name">Qualifications graph</field>
-  	<field name="model">school qualifications</field>
-  	<field name="arch" type="xml">
-    	   <graph string="Qualifications History" type="line">
-      	      <field name="time"  type="row"/>
-             <field name="student"  type="col"/>
-      	      <field name="qualification" type="measure"/>
-    	   </graph>
-  	</field>
+  <field name="name">Qualifications graph</field>
+  <field name="model">school.qualifications</field>
+  <field name="arch" type="xml">
+    <graph string="Qualifications History" type="line">
+      <field name="time" type="row"/>
+      <field name="student" type="col"/>
+      <field name="qualification" type="measure"/>
+    </graph>
+  </field>
 </record>
 ```
 
 ## 6.6  Vista Search
 Aquesta no és una vista com les que hem vist fins ara. Entra dins de la mateixa categoria i es guarda en el mateix model, però no es mostra ocupant la finestra, sinó la part superior on se situa el formulari de cerca. El que permet és definir els criteris de cerca, filtrat o agrupament dels registres que es mostren en el client web.
 
-Vegem un exemple complet de vista “search”:
+Vegem un exemple complet de vista `search`:
 
-```python
+```xml
 <search>
- <field name="name"/>
- <field name="inventor_id"/>
- <field name="description" string="Name and description" filter_domain="['|', ('name', 'ilike', self), ('description', 'ilike', self)]"/>
- <field name="boxes" string="Boxes or @" filter_domain=   "['|',('boxes','=',self),('kg','=',self)]"/>
- <filter name="my_ideas" string="My Ideas" domain="[('inventor_id', '=', uid)]"/>
- <filter name="more_100" string="More than 100 boxes" domain="[('boxes','>',100)]"/>
- <filter name="Today" string="Today" domain="[('date', '&gt;=', datetime.datetime.now().strftime('%Y-%m-%d 00:00:00')),('date', '&lt;=', datetime.datetime.now().strftime('%Y-%m-%d 23:23:59'))]"/>
- <filter name="group_by_inventor" string="Inventor" context="{'group_by': 'inventor_id'}"/>
- <filter name="group_by_exit_day" string="Exit" context="{'group_by': 'exit_day:day'}"/>
+  <field name="name"/>
+  <field name="inventor_id"/>
+  <field name="description" string="Name and description"
+         filter_domain="['|', ('name', 'ilike', self), ('description', 'ilike', self)]"/>
+  <field name="boxes" string="Boxes or kg"
+         filter_domain="['|', ('boxes', '=', self), ('kg', '=', self)]"/>
+  <filter name="my_ideas" string="My Ideas" domain="[('inventor_id', '=', uid)]"/>
+  <filter name="more_100" string="More than 100 boxes" domain="[('boxes', '&gt;', 100)]"/>
+  <filter name="Today" string="Today"
+          domain="[('date', '&gt;=', context_today().strftime('%Y-%m-%d 00:00:00')), ('date', '&lt;=', context_today().strftime('%Y-%m-%d 23:59:59'))]"/>
+  <filter name="group_by_inventor" string="Inventor" context="{'group_by': 'inventor_id'}"/>
+  <filter name="group_by_exit_day" string="Exit" context="{'group_by': 'exit_day:day'}"/>
 </search>
 ```
 
@@ -791,48 +814,53 @@ L'etiqueta “filter” estableix un filtre predefinit que s'aplicarà prement e
 L'etiqueta “filter” també pot servir per a agrupar en funció d'un criteri. Per a això, cal posar en el “context” la clau “group_by”, de manera que farà una cerca i agruparà pel criteri que li diguem. Hi ha un tipus especial d'agrupació per data (últim exemple) en la qual podem especificar si volem agrupar per dia, mes o uns altres.
 
 # **7. Seguretat en models Odoo**
-Odoo necessita conéixer que permisos tenen els usuaris/rols del sistema per a cada model particular del nostre mòdul. En el fitxer “__manifest__.py” s'indica un la ruta a un fitxer on es detallen aquests permisos, d'una forma similar a:
+Odoo necessita conéixer quins permisos tenen els usuaris/rols del sistema per a cada model particular del nostre mòdul. En el fitxer `__manifest__.py` s'indica la ruta a un fitxer on es detallen aquests permisos, d'una forma similar a:
 
 ```python
-'data': ['security/ir.model.access.csv',]
+'data': [
+    'security/ir.model.access.csv',
+]
 ```
 
-El contingut del fitxer és una capçalera, indicant que és cada camp (d'una manera molt descriptiva), seguit d'un conjunt de línies, cadascuna definint una ACL (Access Control List).
+El contingut del fitxer és una capçalera, indicant què és cada camp (d'una manera molt descriptiva), seguit d'un conjunt de línies, cadascuna definint una ACL (Access Control List).
 
 Vegem un exemple:
 
-```python
+```csv
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 acl_lista_tareas,lista_tareas.lista_default,model_lista_tareas_lista,base.group_user,1,1,1,1
 ```
 
 En aqueix exemple es defineix:
-- Una ACL amb “id” anomenada “acl_lista_tareas”.
-- Un nom que indique que afecta al model “lista_tareas.lista” (i s'indica amb “lista_tareas.lista_default_model”).
-- El model “lista_tareas.lista”, indicat pel seu “External ID” com “model_lista_tareas_lista”.
-- El grup al qual s'aplica aquesta ACL. Indicant “base.group_user” s’aplica a tots els usuaris.
-- Una llista de permisos (lectura, escriptura, creació i esborrat) on “1” indica “permís concedit” i “0” indica “permís denegat”.
+- Una ACL amb `id` anomenada `acl_lista_tareas`.
+- Un nom descriptiu de la regla (`lista_tareas.lista_default`) que indica que afecta el model `lista_tareas.lista`.
+- El model `lista_tareas.lista`, indicat pel seu *External ID* com `model_lista_tareas_lista`.
+- El grup al qual s'aplica aquesta ACL. Indicant `base.group_user` s'aplica a tots els usuaris interns del sistema.
+- Una llista de permisos (lectura, escriptura, creació i esborrat) on `1` indica «permís concedit» i `0` indica «permís denegat».
 
-Si volem definir grups propis perq l’ACL, a banda dels que puga poseir Odoo, podem fer-ho indicant en “__manifest__.py” un fitxer de definició de grups de forma similar a aquesta:
+Si volem definir grups propis per a l'ACL, a banda dels que puga posseir Odoo, podem fer-ho indicant en `__manifest__.py` un fitxer de definició de grups abans del CSV de permisos:
 
 ```python
-'data': ['security/groups.xml','security/ir.model.access.csv',]
+'data': [
+    'security/groups.xml',
+    'security/ir.model.access.csv',
+]
 ```
 
 Vegem un exemple de definició de grup:
-```python
+```xml
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-	<record id="grupo_bibliotecario" model="res.groups">
-    	<field name="name">Bibliotecario</field>
-    	<field name="users" eval="[(4, ref('base.user_admin'))]" />
-	</record>
+  <record id="grupo_bibliotecario" model="res.groups">
+    <field name="name">Bibliotecario</field>
+    <field name="users" eval="[(4, ref('base.user_admin'))]"/>
+  </record>
 </odoo>
 ```
 
-Amb aquest exemple, hem creat el “grupo_bibliotecario” i ho hem poblat afegint els usuaris que pertanguen al grup d'administradors (“base.user_admin”). Per a usar-ho al fitxer “csv” amb les ACL, simplement haurem d'indicar en el camp grup “grupo_bibliotecario”. 
+Amb aquest exemple hem creat el grup `grupo_bibliotecario` i l'hem poblat afegint-hi l'usuari administrador per defecte (`base.user_admin`, que és un registre de `res.users`, no un grup). Per a usar aquest grup al fitxer CSV d'ACL, simplement haurem d'indicar en la columna `group_id:id` el seu identificador extern (`grupo_bibliotecario`, o `<nom_modul>.grupo_bibliotecario` si pertany a un altre mòdul).
 
-Més informació en www.odoo.yenthevg.com/creating-security-groups-odoo/ i en [https://www.odoo.com/documentation/17.0/es/developer/tutorials/server_framework_101/04_securityintro.html](https://www.odoo.com/documentation/17.0/es/developer/tutorials/server_framework_101/04_securityintro.html)
+Més informació en [https://www.odoo.yenthevg.com/creating-security-groups-odoo/](https://www.odoo.yenthevg.com/creating-security-groups-odoo/) i en [https://www.odoo.com/documentation/17.0/es/developer/tutorials/server_framework_101/04_securityintro.html](https://www.odoo.com/documentation/17.0/es/developer/tutorials/server_framework_101/04_securityintro.html).
 
 # **8. Mòduls d'exemple amb comentaris**
 Es poden trobar exemples de mòduls d'Odoo comentats amb els conceptes tractats durant la unitat en [https://github.com/sergarb1/OdooModulosEjemplos](https://github.com/sergarb1/OdooModulosEjemplos)
